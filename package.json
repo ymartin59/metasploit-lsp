@@ -1,0 +1,25 @@
+{
+  "name": "metasploit-lsp",
+  "version": "0.1.0",
+  "description": "LSP server for Metasploit resource scripts (.rc), bridging Solargraph for Ruby regions.",
+  "type": "module",
+  "bin": {
+    "msf-rc-language-server": "src/server.js"
+  },
+  "scripts": {
+    "start": "node src/server.js --stdio",
+    "test": "node --test",
+    "bench": "node bench/bench.js",
+    "compare-backends": "node bench/compare-backends.js",
+    "compare-diagnostics": "node bench/compare-diagnostics.js",
+    "gen-knowledge": "ruby scripts/generate-knowledge.rb"
+  },
+  "dependencies": {
+    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver-textdocument": "^1.0.12"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

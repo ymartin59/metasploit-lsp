@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.DS_Store
+
+# Artifacts left by manual/local probing of ruby-lsp's composed bundle
+.ruby-lsp/
