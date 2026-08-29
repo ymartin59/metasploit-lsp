@@ -46,6 +46,48 @@ Configure via LSP `initializationOptions.msfRc`:
 | `knowledgePath` | bundled `data/msf-knowledge.json` | command/option knowledge base |
 | `enableRubyBackend` | `true` | set `false` for msfconsole-only mode (`enableSolargraph` kept as an alias) |
 
+### Editor integration: opencode
+
+[examples/opencode.json](examples/opencode.json) registers this server as a custom
+LSP under opencode's `lsp` config key, using **solargraph with the `prism` reporter**
+(clean syntax/lint diagnostics, no RuboCop style noise — see the comparison below)
+plus the MSF type stub:
+
+```json
+{
+  "lsp": {
+    "metasploit-rc": {
+      "disabled": false,
+      "command": ["node", "/home/yma/projets/metasploit-lsp/src/server.js", "--stdio"],
+      "extensions": ["rc"],
+      "env": {},
+      "initialization": {
+        "msfRc": {
+          "rubyBackend": "solargraph",
+          "solargraphDiagnostics": "prism",
+          "solargraphPath": "/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph",
+          "frameworkModulesDir": "/opt/metasploit-framework/embedded/framework/modules",
+          "enableMsfTypes": true
+        }
+      }
+    }
+  }
+}
+```
+
+Merge this `lsp.metasploit-rc` entry into your existing `~/.config/opencode/opencode.json`
+(or a project-local `opencode.json`) alongside any other configured servers. Adjust
+`command`'s path to wherever this repo is cloned, and drop `solargraphPath` /
+`frameworkModulesDir` if your install matches the server's own defaults. Everything
+under `initialization.msfRc` is opencode's pass-through of the LSP
+`initializationOptions` — it's the same object documented in the settings table
+above, wrapped exactly as [src/server.js](src/server.js) reads it.
+
+> **Extension note:** `.rc` is used by several other tools; opencode's `extensions`
+> match by suffix across the whole editor, so registering `"rc"` here means every
+> `.rc` file opened in opencode routes to this server. If that's too broad for your
+> setup, scope it to a project-local `opencode.json` instead of the global config.
+
 ### Which Ruby backend?
 
 Both are supported behind the same bridge; **solargraph is the default and recommended**
