@@ -6,7 +6,7 @@ import { segment } from '../src/segmenter.js';
 import { buildVirtualRuby, toSource } from '../src/virtualRuby.js';
 import { RubyBackend } from '../src/rubyBackend.js';
 
-const SOLARGRAPH = process.env.MSF_SOLARGRAPH || '/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph';
+const SOLARGRAPH = process.env.MSF_SOLARGRAPH || '$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph';
 
 // --- Fast unit tests: the generated .solargraph.yml selects the reporter ---
 

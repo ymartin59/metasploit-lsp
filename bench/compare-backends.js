@@ -11,7 +11,7 @@ import { segment } from '../src/segmenter.js';
 import { buildVirtualRuby, toVirtual } from '../src/virtualRuby.js';
 import { RubyBackend } from '../src/rubyBackend.js';
 
-const GEMBIN = '/home/yma/.local/share/gem/ruby/3.3.0/bin';
+const GEMBIN = '$HOME/.local/share/gem/ruby/3.3.0/bin';
 const BACKENDS = [
   { backend: 'solargraph', command: `${GEMBIN}/solargraph` },
   { backend: 'ruby-lsp', command: `${GEMBIN}/ruby-lsp` },

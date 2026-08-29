@@ -30,8 +30,8 @@ const analysisCache = new Map();
 /** @type {Record<string, any>} */
 let settings = {};
 
-const DEFAULT_SOLARGRAPH = '/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph';
-const DEFAULT_RUBY_LSP = '/home/yma/.local/share/gem/ruby/3.3.0/bin/ruby-lsp';
+const DEFAULT_SOLARGRAPH = '$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph';
+const DEFAULT_RUBY_LSP = '$HOME/.local/share/gem/ruby/3.3.0/bin/ruby-lsp';
 const DEFAULT_MODULES = '/opt/metasploit-framework/embedded/framework/modules';
 
 connection.onInitialize((params) => {

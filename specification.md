@@ -8,7 +8,7 @@
 - **Date**: 2026-08-29
 - **Target environment**: Ruby 3.3, Solargraph 0.60.3, Node 24, Metasploit installed
   under `/opt/metasploit-framework`.
-- **Solargraph binary**: `/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph`
+- **Solargraph binary**: `$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph`
   (invoked as `solargraph stdio`; path configurable via `msfRc.solargraphPath`).
 
 ---
@@ -363,7 +363,7 @@ metasploit-lsp/
   `<ruby>`/`</ruby>`, or lines starting with msfconsole verbs (`use `, `set `,
   `run`, `db_nmap`), or a `scripts/resource/` path.
 - Configuration: `msfRc.enable` + `msfRc.solargraphPath`
-  (default `/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph`) +
+  (default `$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph`) +
   `msfRc.frameworkPath` (default `/opt/metasploit-framework/...`).
 
 ---

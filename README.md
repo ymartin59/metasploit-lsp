@@ -58,14 +58,14 @@ plus the MSF type stub:
   "lsp": {
     "metasploit-rc": {
       "disabled": false,
-      "command": ["node", "/home/yma/projets/metasploit-lsp/src/server.js", "--stdio"],
+      "command": ["node", "$HOME/metasploit-lsp/src/server.js", "--stdio"],
       "extensions": ["rc"],
       "env": {},
       "initialization": {
         "msfRc": {
           "rubyBackend": "solargraph",
           "solargraphDiagnostics": "prism",
-          "solargraphPath": "/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph",
+          "solargraphPath": "$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph",
           "frameworkModulesDir": "/opt/metasploit-framework/embedded/framework/modules",
           "enableMsfTypes": true
         }
@@ -87,6 +87,31 @@ above, wrapped exactly as [src/server.js](src/server.js) reads it.
 > match by suffix across the whole editor, so registering `"rc"` here means every
 > `.rc` file opened in opencode routes to this server. If that's too broad for your
 > setup, scope it to a project-local `opencode.json` instead of the global config.
+
+**Plain `.rb` files should point directly at Solargraph, not at this server** — the
+example above adds a second `lsp.ruby` entry for that. This server's segmenter
+classifies every non-blank, non-comment line with no `<ruby>` region as a
+**msfconsole command** (there's no fallback "it's just Ruby" mode); fed a normal
+`.rb` file, every line falls into that bucket, so it would report a false "Unknown
+msfconsole command" diagnostic on `def foo`, `end`, etc., and never defer to
+Solargraph for completion since no line is ever classified as `ruby`:
+
+```json
+"ruby": {
+  "disabled": false,
+  "command": ["$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph", "stdio"],
+  "extensions": ["rb"],
+  "env": {}
+}
+```
+
+This is a bare Solargraph process — no virtual-doc bridging, no MSF shim, no
+`initialization.msfRc`, since none of that applies outside `<ruby>` blocks in a
+`.rc` file. Its diagnostics reporter comes from a `.solargraph.yml` in the project
+being edited (defaults to `rubocop`), the same way Solargraph works standalone; to
+reuse the `prism` reporter here too, copy
+[stubs/solargraph_prism_reporter.rb](stubs/solargraph_prism_reporter.rb) into that
+project and reference it from its own `.solargraph.yml`.
 
 ### Which Ruby backend?
 

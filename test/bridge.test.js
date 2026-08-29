@@ -6,8 +6,8 @@ import { buildVirtualRuby, toVirtual, toSource } from '../src/virtualRuby.js';
 import { RubyBackend } from '../src/rubyBackend.js';
 import { SolargraphClient } from '../src/solargraphClient.js';
 
-const SOLARGRAPH = process.env.MSF_SOLARGRAPH || '/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph';
-const RUBY_LSP = process.env.MSF_RUBY_LSP || '/home/yma/.local/share/gem/ruby/3.3.0/bin/ruby-lsp';
+const SOLARGRAPH = process.env.MSF_SOLARGRAPH || '$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph';
+const RUBY_LSP = process.env.MSF_RUBY_LSP || '$HOME/.local/share/gem/ruby/3.3.0/bin/ruby-lsp';
 
 test(
   'solargraph backend completes DSL and member expressions',

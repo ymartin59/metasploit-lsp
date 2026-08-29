@@ -9,7 +9,7 @@ import { RubyBackend } from '../src/rubyBackend.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TYPES = join(__dirname, '..', 'data', 'msf-framework-types.rb');
-const SOLARGRAPH = process.env.MSF_SOLARGRAPH || '/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph';
+const SOLARGRAPH = process.env.MSF_SOLARGRAPH || '$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph';
 
 // --- Fast checks on the generated stub and the backend wiring ---
 

@@ -13,7 +13,7 @@ import { segment } from '../src/segmenter.js';
 import { buildVirtualRuby, toSource } from '../src/virtualRuby.js';
 import { RubyBackend } from '../src/rubyBackend.js';
 
-const GEMBIN = '/home/yma/.local/share/gem/ruby/3.3.0/bin';
+const GEMBIN = '$HOME/.local/share/gem/ruby/3.3.0/bin';
 // Compared configurations: solargraph with each of its three reporter modes, and
 // ruby-lsp. `label` names the column.
 const BACKENDS = [

@@ -2,18 +2,24 @@
   "lsp": {
     "metasploit-rc": {
       "disabled": false,
-      "command": ["node", "/home/yma/projets/metasploit-lsp/src/server.js", "--stdio"],
+      "command": ["node", "$HOME/metasploit-lsp/src/server.js", "--stdio"],
       "extensions": ["rc"],
       "env": {},
       "initialization": {
         "msfRc": {
           "rubyBackend": "solargraph",
           "solargraphDiagnostics": "prism",
-          "solargraphPath": "/home/yma/.local/share/gem/ruby/3.3.0/bin/solargraph",
+          "solargraphPath": "$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph",
           "frameworkModulesDir": "/opt/metasploit-framework/embedded/framework/modules",
           "enableMsfTypes": true
         }
       }
+    },
+    "ruby": {
+      "disabled": false,
+      "command": ["$HOME/.local/share/gem/ruby/3.3.0/bin/solargraph", "stdio"],
+      "extensions": ["rb"],
+      "env": {}
     }
   }
 }
