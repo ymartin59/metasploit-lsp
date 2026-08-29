@@ -37,6 +37,7 @@ Configure via LSP `initializationOptions.msfRc`:
 | Setting | Default | Purpose |
 |---------|---------|---------|
 | `rubyBackend` | `solargraph` | Ruby backend for `<ruby>` blocks: `solargraph` or `ruby-lsp` |
+| `solargraphDiagnostics` | `rubocop` | Solargraph reporter: `rubocop`, `prism`, or `update_errors` |
 | `solargraphPath` | `…/gem/ruby/3.3.0/bin/solargraph` | Solargraph binary (when `rubyBackend: solargraph`) |
 | `rubyLspPath` | `…/gem/ruby/3.3.0/bin/ruby-lsp` | ruby-lsp binary (when `rubyBackend: ruby-lsp`) |
 | `frameworkModulesDir` | `/opt/metasploit-framework/embedded/framework/modules` | module-path completion for `use`/`search` |
@@ -76,27 +77,38 @@ those and can live with weaker completion.
 npm run compare-diagnostics
 ```
 
-Diagnostics are a **more even trade-off** than completion (measured here):
+Diagnostics are a **more even trade-off** than completion. Solargraph's reporter is
+selectable (`solargraphDiagnostics`), so it is compared in all three modes against
+ruby-lsp (measured here):
 
-| Scenario | solargraph | ruby-lsp |
-|---|:---:|:---:|
-| Syntax error | ✅ | ✅ (clearer message) |
-| Unused local variable | ✅ | ✅ |
-| Style (quotes, spacing) | ✅ (RuboCop) | ❌ (no rubocop in its bundle) |
-| Clean code stays quiet | ✅ | ✅ |
-| Reports lint *and* syntax error together | ❌ (RuboCop halts on syntax error) | ✅ (Prism recovers) |
-| Delivery | push | pull (`textDocument/diagnostic`) |
+| Scenario | sg/`rubocop` | sg/`prism` | sg/`update_errors` | ruby-lsp |
+|---|:---:|:---:|:---:|:---:|
+| Syntax error | ✅ | ✅ | ❌ | ✅ |
+| Unused local variable | ✅ | ✅ | ❌ | ✅ |
+| Style (quotes, spacing) | ✅ | ❌ | ❌ | ❌ |
+| Clean code stays quiet | ✅ | ✅ | ✅ | ✅ |
+| Style noise / false positives | high | none | none | none |
+| Delivery | push | push | push | pull |
 
-- **solargraph** runs full RuboCop out of the box: more coverage (lint **+ style**)
-  but noisier, and it emits false positives on the shim/virtual-doc scaffolding that
-  the server filters out (diagnostics that don't map back to source are dropped).
-- **ruby-lsp** gives cleaner, higher-signal Prism diagnostics (syntax + basic lint)
-  with no scaffolding noise and better syntax messages; it adds RuboCop **style** only
-  if the workspace bundle includes `rubocop` + a `.rubocop.yml`.
+**Key result:** the custom **`prism`** reporter gives solargraph essentially the same
+clean, high-signal diagnostics as ruby-lsp (both are Prism-based) — syntax errors +
+basic warnings like unused variables, with clear messages and **no RuboCop style
+noise** — while keeping solargraph's best-in-class completion. So you can have the
+best of both in a single backend.
 
-Net: solargraph if you want RuboCop style enforcement; ruby-lsp for lean,
-high-signal syntax/lint on short imperative `.rc` scripts. Completion remains the
-deciding factor, so **solargraph stays the default**.
+- **`rubocop`** (default) — full RuboCop lint **+ style**: most coverage but noisiest,
+  and it emits false positives on the shim/virtual-doc scaffolding that the server
+  filters out (diagnostics that don't map back to source are dropped).
+- **`prism`** — our reporter ([stubs/solargraph_prism_reporter.rb](stubs/solargraph_prism_reporter.rb)):
+  syntax + Prism warnings, lint-free, cheap. Recommended if RuboCop style is unwanted.
+- **`update_errors`** — solargraph's internal syntax-only reporter; unreliable in
+  practice (often reports nothing even on real syntax errors). Kept for completeness.
+- **ruby-lsp** — Prism-based, pull delivery; adds RuboCop **style** only if the
+  workspace bundle includes `rubocop` + a `.rubocop.yml`.
+
+Net: **solargraph stays the default** (completion is the deciding factor); switch its
+reporter to `prism` if you want lean, high-signal diagnostics instead of RuboCop
+style enforcement.
 
 Ruby diagnostics from the chosen backend are published (as `source: solargraph` or
 `source: ruby-lsp`) unioned with the host's structural + msfconsole diagnostics, with

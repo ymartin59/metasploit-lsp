@@ -20,7 +20,10 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PRISM_REPORTER = join(__dirname, '..', 'stubs', 'solargraph_prism_reporter.rb');
 import {
   createMessageConnection,
   StreamMessageReader,
@@ -40,6 +43,8 @@ export class RubyBackend {
    * @param {Backend} [opts.backend]   'solargraph' (default) or 'ruby-lsp'
    * @param {string} [opts.command]    override the backend binary path
    * @param {string[]} [opts.args]
+   * @param {'rubocop'|'update_errors'|'prism'} [opts.solargraphReporter]
+   *        Diagnostics reporter for the solargraph backend (default 'rubocop').
    * @param {(msg: string) => void} [opts.log]
    */
   constructor(opts = {}) {
@@ -47,6 +52,8 @@ export class RubyBackend {
     const d = DEFAULTS[this.backend];
     this.command = opts.command || d.command;
     this.args = opts.args || d.args;
+    const reporter = opts.solargraphReporter;
+    this.solargraphReporter = ['rubocop', 'update_errors', 'prism'].includes(reporter) ? reporter : 'rubocop';
     this.log = opts.log || (() => {});
     /** @type {import('node:child_process').ChildProcess|null} */
     this.proc = null;
@@ -80,12 +87,46 @@ export class RubyBackend {
   }
 
   /**
-   * Backend-specific preparation. For ruby-lsp, synthesize a locked minimal
-   * bundle so BUNDLE_GEMFILE can bypass the composed-bundle network install.
+   * Backend-specific preparation.
    * @returns {boolean} ok
    */
   _prepare() {
-    if (this.backend !== 'ruby-lsp') return true;
+    if (this.backend === 'ruby-lsp') return this._prepareRubyLsp();
+    return this._prepareSolargraph();
+  }
+
+  /**
+   * Write a .solargraph.yml selecting the diagnostics reporter. Three modes:
+   *   - 'rubocop'       full RuboCop lint + style (solargraph default)
+   *   - 'update_errors' solargraph's internal syntax-only reporter (lightweight)
+   *   - 'prism'         our Prism reporter: syntax + basic warnings, no style
+   * @returns {boolean} ok
+   */
+  _prepareSolargraph() {
+    let yml;
+    if (this.solargraphReporter === 'prism' && existsSync(PRISM_REPORTER)) {
+      // `plugins:` entries are `require`d by solargraph on workspace load; the
+      // reporter self-registers under the name 'prism'.
+      yml = `plugins:\n  - ${JSON.stringify(PRISM_REPORTER)}\nreporters:\n  - prism\n`;
+    } else if (this.solargraphReporter === 'update_errors') {
+      yml = 'reporters:\n  - update_errors\n';
+    } else {
+      yml = 'reporters:\n  - rubocop\n  - require_not_found\n';
+    }
+    try {
+      writeFileSync(join(this.workspaceDir, '.solargraph.yml'), yml);
+    } catch (e) {
+      this.log(`solargraph config write failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    return true;
+  }
+
+  /**
+   * For ruby-lsp, synthesize a locked minimal bundle so BUNDLE_GEMFILE can bypass
+   * the composed-bundle network install.
+   * @returns {boolean} ok
+   */
+  _prepareRubyLsp() {
     const gemBin = dirname(this.command);
     const pathWithGems = existsSync(gemBin) ? `${gemBin}:${process.env.PATH || ''}` : process.env.PATH || '';
     const gemfile = join(this.workspaceDir, 'Gemfile');

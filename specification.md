@@ -64,6 +64,15 @@ table). The LSP must reconstruct this continuity (see §4.3).
 > methods and local-variable types (what `.rc` files use), while ruby-lsp only
 > completes statically-obvious receivers (literals/constants) but adds bundled
 > RuboCop diagnostics. Hence Solargraph is the default.
+>
+> **Solargraph diagnostics reporter is also selectable** via
+> `msfRc.solargraphDiagnostics`: `rubocop` (default, full lint + style),
+> `prism` (custom reporter — syntax + basic warnings, no style noise, ≈ ruby-lsp
+> quality), or `update_errors` (internal, syntax-only, unreliable). The `prism`
+> reporter (`stubs/solargraph_prism_reporter.rb`) is loaded into the Solargraph
+> process via a generated `.solargraph.yml` `plugins:` entry and self-registers
+> under the name `prism`. This lets a single backend combine Solargraph's superior
+> completion with clean Prism-based diagnostics.
 
 ### 1.3 Why Solargraph alone is not enough
 

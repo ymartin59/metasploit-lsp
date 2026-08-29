@@ -14,9 +14,13 @@ import { buildVirtualRuby, toSource } from '../src/virtualRuby.js';
 import { RubyBackend } from '../src/rubyBackend.js';
 
 const GEMBIN = '/home/yma/.local/share/gem/ruby/3.3.0/bin';
+// Compared configurations: solargraph with each of its three reporter modes, and
+// ruby-lsp. `label` names the column.
 const BACKENDS = [
-  { backend: 'solargraph', command: `${GEMBIN}/solargraph` },
-  { backend: 'ruby-lsp', command: `${GEMBIN}/ruby-lsp` },
+  { label: 'solargraph/rubocop', backend: 'solargraph', command: `${GEMBIN}/solargraph`, reporter: 'rubocop' },
+  { label: 'solargraph/prism', backend: 'solargraph', command: `${GEMBIN}/solargraph`, reporter: 'prism' },
+  { label: 'solargraph/update_errors', backend: 'solargraph', command: `${GEMBIN}/solargraph`, reporter: 'update_errors' },
+  { label: 'ruby-lsp', backend: 'ruby-lsp', command: `${GEMBIN}/ruby-lsp` },
 ];
 
 // Each scenario is a <ruby> block body plus what we hope a good linter catches.
@@ -58,7 +62,12 @@ function codeOf(d) {
 async function runScenario(cfg, sc) {
   const src = ['<ruby>', ...sc.body, '</ruby>'].join('\n');
   const vdoc = buildVirtualRuby(segment(src).regions);
-  const c = new RubyBackend({ backend: cfg.backend, command: cfg.command, log: () => {} });
+  const c = new RubyBackend({
+    backend: cfg.backend,
+    command: cfg.command,
+    solargraphReporter: cfg.reporter,
+    log: () => {},
+  });
   const ok = await c.start();
   if (!ok) return null;
   try {
@@ -83,37 +92,43 @@ async function runScenario(cfg, sc) {
   }
 }
 
+/** @param {any} res @param {any} sc */
+function cell(res, sc) {
+  if (!res) return '  n/a  ';
+  if (sc.quiet) return res.mapped.length === 0 ? '✅ quiet' : `⚠️ ${res.mapped.length} noise`;
+  return res.hit ? '✅ caught' : '❌ missed';
+}
+
 async function main() {
   /** @type {Record<string, any>} */
   const results = {};
   for (const cfg of BACKENDS) {
     if (!existsSync(cfg.command)) {
-      results[cfg.backend] = null;
+      results[cfg.label] = null;
       continue;
     }
-    results[cfg.backend] = {};
+    results[cfg.label] = {};
     for (const sc of SCENARIOS) {
-      results[cfg.backend][sc.name] = await runScenario(cfg, sc);
+      results[cfg.label][sc.name] = await runScenario(cfg, sc);
     }
   }
 
-  console.log('\n=== Ruby backend DIAGNOSTICS comparison (resource-script <ruby>) ===\n');
+  console.log('\n=== DIAGNOSTICS comparison (resource-script <ruby>) ===\n');
   for (const cfg of BACKENDS) {
-    const r = results[cfg.backend];
+    const r = results[cfg.label];
     if (!r) {
-      console.log(`### ${cfg.backend} (NOT AVAILABLE)\n`);
+      console.log(`### ${cfg.label} (NOT AVAILABLE)\n`);
       continue;
     }
     const anyPull = Object.values(r).find((x) => x)?.pull;
-    console.log(`### ${cfg.backend}  (delivery: ${anyPull ? 'pull' : 'push'})`);
+    console.log(`### ${cfg.label}  (delivery: ${anyPull ? 'pull' : 'push'})`);
     for (const sc of SCENARIOS) {
       const res = r[sc.name];
       if (!res) {
         console.log(`  ?  ${sc.name}: backend error`);
         continue;
       }
-      const wantQuiet = !!sc.quiet;
-      const mark = wantQuiet ? (res.mapped.length === 0 ? '✅' : '⚠️') : res.hit ? '✅' : '❌';
+      const mark = sc.quiet ? (res.mapped.length === 0 ? '✅' : '⚠️') : res.hit ? '✅' : '❌';
       console.log(
         `  ${mark}  ${sc.name.padEnd(38)} src=${String(res.mapped.length).padStart(2)}  dropped(shim)=${res.dropped}`,
       );
@@ -124,34 +139,21 @@ async function main() {
     console.log('');
   }
 
-  // Verdict matrix.
-  const sg = results['solargraph'];
-  const rl = results['ruby-lsp'];
-  if (sg && rl) {
-    console.log('scenario                                 solargraph   ruby-lsp');
-    for (const sc of SCENARIOS) {
-      const a = sc.quiet
-        ? sg[sc.name]?.mapped.length === 0
-          ? '✅ quiet'
-          : `⚠️ ${sg[sc.name]?.mapped.length}`
-        : sg[sc.name]?.hit
-          ? '✅ caught'
-          : '❌ missed';
-      const b = sc.quiet
-        ? rl[sc.name]?.mapped.length === 0
-          ? '✅ quiet'
-          : `⚠️ ${rl[sc.name]?.mapped.length}`
-        : rl[sc.name]?.hit
-          ? '✅ caught'
-          : '❌ missed';
-      console.log(`${sc.name.padEnd(38)}   ${a.padEnd(10)}  ${b}`);
-    }
-    console.log(
-      '\nnote: solargraph runs full RuboCop (lint + style) by default; ruby-lsp ships\n' +
-        'Prism-level diagnostics (syntax + basic lint) and only adds RuboCop style if\n' +
-        'the workspace bundle includes rubocop + a .rubocop.yml.',
-    );
+  // Verdict matrix, one column per configuration.
+  const labels = BACKENDS.map((b) => b.label);
+  const colW = 24;
+  console.log('scenario'.padEnd(34) + labels.map((l) => l.padEnd(colW)).join(''));
+  for (const sc of SCENARIOS) {
+    const row = labels.map((l) => cell(results[l]?.[sc.name], sc).padEnd(colW)).join('');
+    console.log(sc.name.padEnd(34) + row);
   }
+  console.log(
+    '\nnotes:\n' +
+      '  - rubocop: full lint + style (noisiest); emits shim false-positives (filtered).\n' +
+      '  - prism: syntax + basic warnings (unused var), clear messages, no style noise.\n' +
+      '  - update_errors: solargraph-internal, syntax-only and unreliable (often empty).\n' +
+      '  - ruby-lsp: Prism-based, pull delivery; style only if bundle has rubocop+.rubocop.yml.',
+  );
   process.exit(0);
 }
 
