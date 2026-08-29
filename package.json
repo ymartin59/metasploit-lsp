@@ -12,7 +12,8 @@
     "bench": "node bench/bench.js",
     "compare-backends": "node bench/compare-backends.js",
     "compare-diagnostics": "node bench/compare-diagnostics.js",
-    "gen-knowledge": "ruby scripts/generate-knowledge.rb"
+    "gen-knowledge": "ruby scripts/generate-knowledge.rb",
+    "gen-msf-yard": "ruby scripts/generate-msf-yard.rb"
   },
   "dependencies": {
     "vscode-languageserver": "^9.0.1",

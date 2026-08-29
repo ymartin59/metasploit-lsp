@@ -52,6 +52,9 @@ connection.onInitialize((params) => {
     command,
     // Solargraph diagnostics reporter: 'rubocop' (default), 'update_errors', 'prism'.
     solargraphReporter: settings.solargraphDiagnostics,
+    // Index the generated Msf::Framework type stub so `framework.` resolves.
+    enableMsfTypes: settings.enableMsfTypes,
+    msfTypesFile: settings.msfTypesFile,
     log: (m) => connection.console.log(m),
     // Push backends (solargraph) deliver diagnostics asynchronously; re-publish
     // the union for the active document whenever a fresh set arrives.

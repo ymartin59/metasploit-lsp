@@ -17,13 +17,14 @@
 //     diagnostics, weaker on bareword/local-var completion.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PRISM_REPORTER = join(__dirname, '..', 'stubs', 'solargraph_prism_reporter.rb');
+const MSF_TYPES = join(__dirname, '..', 'data', 'msf-framework-types.rb');
 import {
   createMessageConnection,
   StreamMessageReader,
@@ -54,6 +55,10 @@ export class RubyBackend {
     this.args = opts.args || d.args;
     const reporter = opts.solargraphReporter;
     this.solargraphReporter = ['rubocop', 'update_errors', 'prism'].includes(reporter) ? reporter : 'rubocop';
+    // MSF type stub: indexed by solargraph so `framework.` resolves to real
+    // Msf::Framework members (and one level of chaining). Disable with false.
+    this.enableMsfTypes = opts.enableMsfTypes !== false;
+    this.msfTypesFile = opts.msfTypesFile || MSF_TYPES;
     this.log = opts.log || (() => {});
     /** @type {import('node:child_process').ChildProcess|null} */
     this.proc = null;
@@ -117,6 +122,15 @@ export class RubyBackend {
       writeFileSync(join(this.workspaceDir, '.solargraph.yml'), yml);
     } catch (e) {
       this.log(`solargraph config write failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    // Drop the MSF type stub into the workspace; solargraph's default include
+    // (`./**/*.rb`) picks it up, so `framework.` resolves to Msf::Framework.
+    if (this.enableMsfTypes && existsSync(this.msfTypesFile)) {
+      try {
+        copyFileSync(this.msfTypesFile, join(this.workspaceDir, 'msf_framework_types.rb'));
+      } catch (e) {
+        this.log(`msf types copy failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
     }
     return true;
   }

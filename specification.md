@@ -409,8 +409,12 @@ metasploit-lsp/
 ## 11. Open decisions (to settle)
 
 1. **Host language**: TypeScript (recommended) vs Ruby embedding Solargraph.
-2. **MSF type seeding**: static shim only (fast) vs full framework YARD cache
-   generation (precise but heavy).
+2. **MSF type seeding** (resolved): static shim (DSL methods) **plus** a
+   YARD-generated type stub for `Msf::Framework` and key return types
+   (`scripts/generate-msf-yard.rb` → `data/msf-framework-types.rb`), indexed by
+   Solargraph. Bounded (curated file set, one emitted file) rather than indexing the
+   full ~2300-file framework. `framework.` resolves to real members with one level of
+   chaining. Toggle via `enableMsfTypes`.
 3. **v1 `binding` scope**: single scope (simple) accepted by default.
 4. **Priority target clients**: VS Code first, then generic config (Neovim/…) via the
    standard LSP binary.

@@ -38,6 +38,8 @@ Configure via LSP `initializationOptions.msfRc`:
 |---------|---------|---------|
 | `rubyBackend` | `solargraph` | Ruby backend for `<ruby>` blocks: `solargraph` or `ruby-lsp` |
 | `solargraphDiagnostics` | `rubocop` | Solargraph reporter: `rubocop`, `prism`, or `update_errors` |
+| `enableMsfTypes` | `true` | Index the generated `Msf::Framework` type stub so `framework.` resolves |
+| `msfTypesFile` | bundled `data/msf-framework-types.rb` | path to the MSF type stub |
 | `solargraphPath` | `…/gem/ruby/3.3.0/bin/solargraph` | Solargraph binary (when `rubyBackend: solargraph`) |
 | `rubyLspPath` | `…/gem/ruby/3.3.0/bin/ruby-lsp` | ruby-lsp binary (when `rubyBackend: ruby-lsp`) |
 | `frameworkModulesDir` | `/opt/metasploit-framework/embedded/framework/modules` | module-path completion for `use`/`search` |
@@ -60,7 +62,7 @@ scripts actually use:
 |---|:---:|:---:|
 | Bareword DSL method (`print_st`→`print_status`, from shim) | ✅ | ❌ |
 | Local-var member (`s = "abc"; s.up`) | ✅ | ❌ |
-| Member after dot (`framework.`) | ✅ | ❌ |
+| MSF member (`framework.`→`db`, via type stub) | ✅ | ❌ |
 | Literal receiver (`"abc".up`) | ✅ | ✅ |
 | Constant (`Str`→`String`) | ✅ | ✅ |
 | **Total** | **5/5** | **2/5** |
@@ -165,10 +167,28 @@ stability     : PASS
   otherwise zeroes out completion for the whole file. The virtual-doc builder appends
   a sentinel statement to avoid this (validated in probing). Partial members
   (`framework.to_`) and mid-file dots already work.
-- **Member type precision**: `framework.` currently completes to generic `Object`
-  members because `Msf::*` types aren't in Solargraph's index. Generating the
-  framework's YARD cache (specification §4.2, option 2) upgrades this to real
-  `Msf::Framework` members. The DSL shim methods (`print_*`, `run_single`, …) already
-  resolve.
+- **MSF member types** (resolved): `framework.` resolves to the real
+  `Msf::Framework` members (`db`, `datastore`, `sessions`, `modules`, `jobs`, …) via a
+  generated type stub, and chains one level where a return type is documented (e.g.
+  `framework.features.` → `Msf::FeatureManager`). See below.
 - v1 uses a single shared Ruby scope for all blocks (specification §4.3); per-`binding`
   fidelity and ERB extraction are v2.
+
+### MSF type stub (`framework.` completion)
+
+Solargraph doesn't know the Metasploit API out of the box (it isn't an installed
+gem, and the framework is ~2300 files — too many to index live). Instead,
+[scripts/generate-msf-yard.rb](scripts/generate-msf-yard.rb) uses YARD to parse a
+small **curated** set of framework files (`Msf::Framework` + key return-type
+classes) and emits one compact stub, [data/msf-framework-types.rb](data/msf-framework-types.rb),
+carrying method skeletons and `@return` tags. The solargraph backend drops that
+single file into its workspace, so it is indexed cheaply and `framework.` resolves
+to real members with one level of chaining.
+
+```bash
+npm run gen-msf-yard        # ruby scripts/generate-msf-yard.rb [FRAMEWORK_ROOT] [OUT]
+```
+
+The stub is committed so completion works out of the box; regenerate it to match a
+different framework version. Only solargraph consumes it (ruby-lsp doesn't infer
+through `@return` tags). Disable with `enableMsfTypes: false`.

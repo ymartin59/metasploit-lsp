@@ -44,10 +44,10 @@ const SCENARIOS = [
     expect: 'String',
   },
   {
-    name: 'member after dot (framework.→any)',
+    name: 'MSF member (framework.→db, via type stub)',
     src: ['<ruby>', 'framework.', '</ruby>'].join('\n'),
     pos: { line: 1, character: 10 },
-    expect: null, // just expect non-empty
+    expect: 'db', // real Msf::Framework member, not a generic Object method
   },
 ];
 
