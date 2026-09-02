@@ -113,6 +113,54 @@ reuse the `prism` reporter here too, copy
 [stubs/solargraph_prism_reporter.rb](stubs/solargraph_prism_reporter.rb) into that
 project and reference it from its own `.solargraph.yml`.
 
+### Editor integration: VS Code
+
+Unlike opencode, VS Code has no built-in setting for pointing at an arbitrary
+stdio LSP — every server needs an extension to spawn and register it.
+[examples/vscode](examples/vscode) is a minimal one: it launches
+`src/server.js --stdio` and attaches it to `**/*.rc` files via a **pattern-based
+document selector**, not a language contribution, so it never claims ownership
+of the `.rc` extension the way installing a "real" extension would.
+
+Run it from this repo:
+
+```bash
+cd examples/vscode
+npm install          # pulls in vscode-languageclient
+code --extensionDevelopmentPath="$PWD" "$HOME/path/to/your/rc-project"
+```
+
+That opens a second VS Code window with the extension loaded — open any `.rc`
+file there and it's live. (Equivalently, open `examples/vscode` in VS Code and
+press `F5` to launch an Extension Development Host.) To keep it running
+persistently instead of via the dev host, package it with
+[`vsce`](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
+(`npx vsce package`) and install the resulting `.vsix` via **Extensions: Install
+from VSIX…**.
+
+Settings map onto the same `initializationOptions.msfRc` object documented
+above, exposed as VS Code settings under the `metasploitRc.*` prefix — set them
+in your `settings.json`:
+
+```json
+{
+  "metasploitRc.serverPath": "/home/you/metasploit-lsp/src/server.js",
+  "metasploitRc.rubyBackend": "solargraph",
+  "metasploitRc.solargraphDiagnostics": "prism",
+  "metasploitRc.solargraphPath": "/home/you/.local/share/gem/ruby/3.3.0/bin/solargraph",
+  "metasploitRc.frameworkModulesDir": "/opt/metasploit-framework/embedded/framework/modules",
+  "metasploitRc.enableMsfTypes": true
+}
+```
+
+`metasploitRc.serverPath` defaults to the `src/server.js` two directories up
+from `examples/vscode` (i.e. this repo's own server) — only set it if you've
+copied the extension elsewhere. As with opencode, this extension doesn't touch
+plain `.rb` files; point those at Solargraph directly (VS Code's official
+[Solargraph extension](https://marketplace.visualstudio.com/items?itemName=castwide.solargraph)
+covers that case) rather than at this server, for the same reason given above:
+the segmenter has no "it's just Ruby" fallback.
+
 ### Which Ruby backend?
 
 Both are supported behind the same bridge; **solargraph is the default and recommended**
